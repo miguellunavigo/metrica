@@ -1,0 +1,145 @@
+{
+  "info": {
+    "name": "Pedidos API - Reto Fullstack",
+    "description": "Colección para probar la API de Pedidos. Ejecute primero 'Login (User)' o 'Login (Admin)': el token se guarda automáticamente en la variable {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5080" },
+    { "key": "token", "value": "" },
+    { "key": "pedidoId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (User)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.collectionVariables.set('token', body.token);",
+            "pm.test('expiresIn presente', () => pm.expect(body.expiresIn).to.be.above(0));"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@email.com\",\n  \"password\": \"123456\"\n}" }
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('token', pm.response.json().token);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@email.com\",\n  \"password\": \"Admin123!\"\n}" }
+          }
+        },
+        {
+          "name": "Login inválido (401)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@email.com\",\n  \"password\": \"incorrecta\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pedidos",
+      "item": [
+        {
+          "name": "Listar pedidos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/pedidos?search=&estado=&sortBy=fecha&sortDir=desc&page=1&pageSize=10",
+              "host": ["{{baseUrl}}"], "path": ["api", "pedidos"],
+              "query": [
+                { "key": "search", "value": "" },
+                { "key": "estado", "value": "", "description": "Registrado | EnProceso | Enviado | Entregado | Cancelado" },
+                { "key": "sortBy", "value": "fecha", "description": "numeroPedido | cliente | fecha | total | estado" },
+                { "key": "sortDir", "value": "desc" },
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resumen por estado",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/pedidos/resumen" }
+        },
+        {
+          "name": "Obtener pedido por id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}" }
+        },
+        {
+          "name": "Crear pedido",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('pedidoId', pm.response.json().id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": { "mode": "raw", "raw": "{\n  \"numeroPedido\": \"PED-{{$randomInt}}\",\n  \"cliente\": \"Juan Perez\",\n  \"fecha\": \"2025-01-10\",\n  \"total\": 250.75,\n  \"estado\": \"Registrado\"\n}" }
+          }
+        },
+        {
+          "name": "Crear pedido con total 0 (400)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('400', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": { "mode": "raw", "raw": "{\n  \"numeroPedido\": \"PED-ZERO\",\n  \"cliente\": \"Juan Perez\",\n  \"fecha\": \"2025-01-10\",\n  \"total\": 0\n}" }
+          }
+        },
+        {
+          "name": "Crear pedido duplicado (409)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('409', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos",
+            "body": { "mode": "raw", "raw": "{\n  \"numeroPedido\": \"PED-001\",\n  \"cliente\": \"Juan Perez\",\n  \"fecha\": \"2025-01-10\",\n  \"total\": 10\n}" }
+          }
+        },
+        {
+          "name": "Actualizar pedido",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"numeroPedido\": \"PED-UPD-{{pedidoId}}\",\n  \"cliente\": \"Juan Perez (editado)\",\n  \"fecha\": \"2025-01-11\",\n  \"total\": 300.00,\n  \"estado\": \"Enviado\"\n}" }
+          }
+        },
+        {
+          "name": "Eliminar pedido (requiere Admin)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/pedidos/{{pedidoId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/health" }
+    }
+  ]
+}

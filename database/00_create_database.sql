@@ -1,0 +1,3 @@
+IF DB_ID(N'PedidosDb') IS NULL
+    CREATE DATABASE PedidosDb;
+GO

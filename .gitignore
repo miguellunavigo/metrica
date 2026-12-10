@@ -1,0 +1,15 @@
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+node_modules/
+dist/
+frontend/.env
+*.log
+
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
